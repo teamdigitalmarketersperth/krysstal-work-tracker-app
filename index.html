@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Krysstal Work Tracker</title>
-<meta name="claude:search" content="Krysstal Work Tracker is a personal task manager for daily work: add tasks with work timings, deadlines, priorities, categories and remarks, run a start/pause/end work timer, and mark work completed. It has a dashboard of live statistics, a list tracker table, a monthly calendar, a drag-and-drop Kanban board, a daily planner and productivity reports. Teal and white SaaS-style app with a left sidebar, similar to Todoist, Notion or ClickUp, with CSV and JSON export and backup restore.">
+<meta name="claude:search" content="Krysstal Work Tracker is a task manager for daily team work: add tasks with work timings, deadlines, priorities, categories and remarks, run a start/pause/end work timer, and mark work completed. It has a dashboard of live statistics, a list tracker table, a monthly calendar, a drag-and-drop Kanban board, a daily planner and productivity reports, with email sign-in and a shared team list when hosted online. Teal and white SaaS-style app with a left sidebar, similar to Todoist, Notion or ClickUp, with CSV and JSON export and backup restore.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -186,6 +186,12 @@ label.f .in{color:var(--ink);font-weight:400}
 .swatches button{width:22px;height:22px;border-radius:6px;border:2px solid transparent;padding:0}
 .swatches button.on{border-color:var(--ink)}
 .pill-in{flex:1 1 180px}
+.authwrap{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--side)}
+.authcard{background:var(--panel);border-radius:18px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.authbrand{background:var(--teal);color:#fff;padding:22px 24px}
+.authbrand b{display:block;font:800 24px/1 Montserrat,sans-serif;letter-spacing:.16em}
+.authbrand span{font-size:14px;color:#D3ECEE}
+.authbody{padding:22px 24px;display:grid;gap:12px}.authbody p{margin:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:1100px){.calwrap{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:860px){
@@ -689,7 +695,7 @@ function Categories({ctx,setCats}){
   </div>`})}</div>`;
 }
 
-function Backup({ctx,store,theme,setTheme}){
+function Backup({ctx,store,theme,setTheme,team,confirm}){
   const {tasks,act}=ctx;
   const [paste,setPaste]=useState('');const [mode,setMode]=useState('merge');const [msg,setMsg]=useState(null);
   const fileRef=useRef(null);
@@ -703,7 +709,7 @@ function Backup({ctx,store,theme,setTheme}){
   <div className="card"><header><h2>Storage</h2></header>
     <div style=${{display:'grid',gap:10}}>
       <${StoreBadge} s=${S}/>
-      <div className="small">${S.mode==='cloud'?'Your tasks and settings are saved automatically, privately to your Claude account, and reload when you reopen this tracker on any device where you are signed in. They are not visible to people you share the page with.':S.mode==='local'||S.mode==='waiting'?'Account storage is not available in this view, so tasks are saved in this browser only. They can be lost if browser data is cleared, and they will not appear on other devices. Export a JSON backup regularly.':S.mode==='none'?'No storage is available in this view: changes will be lost when you close the page. Export a JSON backup before leaving.':'Connecting to storage…'}</div>
+      <div className="small">${S.mode==='team'?'Tasks, categories and settings are saved to the KRYSSTAL team database. Everyone on the team sees the same list on any device, and changes appear for others within a second or two.':S.mode==='cloud'?'Your tasks and settings are saved automatically, privately to your Claude account, and reload when you reopen this tracker on any device where you are signed in. They are not visible to people you share the page with.':S.mode==='local'||S.mode==='waiting'?'Account storage is not available in this view, so tasks are saved in this browser only. They can be lost if browser data is cleared, and they will not appear on other devices. Export a JSON backup regularly.':S.mode==='none'?'No storage is available in this view: changes will be lost when you close the page. Export a JSON backup before leaving.':'Connecting to storage…'}</div>
     </div></div>
   <div className="grid g2">
     <div className="card"><header><h2>Export</h2></header>
@@ -719,11 +725,12 @@ function Backup({ctx,store,theme,setTheme}){
       ${msg?html`<div className=${'small '+(msg.bad?'err':'okt')} style=${{marginTop:8}}>${msg.t}</div>`:null}
     </div>
   </div>
+  ${team&&store.mode==='team'?html`<${TeamCard} team=${team} confirm=${confirm}/>`:null}
   <div className="card"><header><h2>Appearance</h2></header><div className="seg">${[['auto','Match Claude'],['light','Light'],['dark','Dark']].map(([v,l])=>html`<button key=${v} className=${theme===v?'on':''} onClick=${()=>setTheme(v)}>${l}</button>`)}</div></div>`;
 }
 
 function StoreBadge({s}){
-  const M={cloud:['var(--ok)',s.saving?'Saving…':`Saved to your account${s.saved?' · last saved '+fmtDT(s.saved):''}`],loading:['var(--grey)','Connecting to storage…'],waiting:['var(--warn)',`Account storage not reachable · saved in this browser${s.saved?' · '+fmtDT(s.saved):''}`],local:['var(--warn)',`Browser-only storage${s.saved?' · last saved '+fmtDT(s.saved):''}`],none:['var(--bad)','Not saved · export a backup']};
+  const M={cloud:['var(--ok)',s.saving?'Saving…':`Saved to your account${s.saved?' · last saved '+fmtDT(s.saved):''}`],loading:['var(--grey)','Connecting to storage…'],waiting:['var(--warn)',`Account storage not reachable · saved in this browser${s.saved?' · '+fmtDT(s.saved):''}`],local:['var(--warn)',`Browser-only storage${s.saved?' · last saved '+fmtDT(s.saved):''}`],none:['var(--bad)','Not saved · export a backup'],team:['var(--ok)',s.saving?'Saving…':`Synced with team${s.saved?' · last change '+fmtDT(s.saved):''}`]};
   const [c,t]=M[s.mode]||M.loading;
   return html`<span className="status"><i style=${{background:c}}></i>${t}${s.err?html` <span className="badt">· last save failed (${s.err})</span>`:null}</span>`;
 }
@@ -732,12 +739,57 @@ function StoreBadge({s}){
 const VIEWS=[['dashboard','Dashboard','home'],['list','List view','list'],['calendar','Calendar','cal'],['board','Kanban board','board'],['planner','Daily planner','sun'],['reports','Reports','chart'],['categories','Categories','tag'],['backup','Backup & data','db']];
 const hostTheme=document.documentElement.dataset.theme;
 const STANDALONE=!window.claude;
+/* Team sync (Supabase). The publishable/anon key is public by design; table access is enforced by row-level security. */
+const SB={url:'https://huploksydporglzsybon.supabase.co',key:''};
+const TEAM=STANDALONE&&!!SB.key;
+const SBJS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+const loadScript=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function AuthScreen({mode,team}){
+  const [em,setEm]=useState('');const [sent,setSent]=useState('');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState(team.msg||'');
+  const send=async e=>{e&&e.preventDefault();const v=em.trim().toLowerCase();if(!EMAIL_RE.test(v)){setMsg('Enter a valid email address.');return}
+    setBusy(true);setMsg('');const {error}=await team.sb.auth.signInWithOtp({email:v,options:{emailRedirectTo:location.origin+location.pathname}});setBusy(false);
+    if(error)setMsg(error.message);else setSent(v)};
+  let inner;
+  if(mode==='loading')inner=html`<p className="muted">Connecting to the KRYSSTAL team workspace…</p>`;
+  else if(mode==='offline')inner=html`<p>The team database can't be reached right now. Check your connection and reload the page.</p><button className="btn pri" onClick=${()=>location.reload()}>Reload</button>`;
+  else if(mode==='pending')inner=html`<p>You're signed in as <b>${team.email}</b>, but this email isn't on the KRYSSTAL team yet.</p><p className="muted small">Ask a team admin to add it under Backup & data → Team members, then check again.</p>
+    <div className="bar"><button className="btn pri" onClick=${team.retry}>Check again</button><button className="btn" onClick=${team.signOut}>Sign out</button></div>`;
+  else if(sent)inner=html`<p>We've sent a sign-in link to <b>${sent}</b>.</p><p className="muted small">Open the email from Supabase on this device and tap the link. It can take a minute to arrive; check spam too.</p>
+    <div className="bar"><button className="btn" disabled=${busy} onClick=${send}>Send again</button><button className="btn" onClick=${()=>{setSent('');setMsg('')}}>Use another email</button></div>${msg?html`<div className="err">${msg}</div>`:null}`;
+  else inner=html`<p className="muted">Sign in with your work email. We'll email you a one-tap sign-in link, no password needed.</p>
+    <form onSubmit=${send} style=${{display:'grid',gap:10}}><label className="f">Email<input className="in" id="auth-email" type="email" autoComplete="email" required value=${em} onChange=${e=>setEm(e.target.value)} placeholder="you@example.com"/></label>
+    <button className="btn pri" type="submit" disabled=${busy}>${busy?'Sending…':'Email me a sign-in link'}</button>${msg?html`<div className="err">${msg}</div>`:null}</form>`;
+  return html`<div className="authwrap"><div className="authcard"><div className="authbrand"><b>KRYSSTAL</b><span>Work Tracker · team workspace</span></div><div className="authbody">${inner}</div></div></div>`;
+}
+
+function TeamCard({team,confirm}){
+  const {sb,email,role,members}=team;
+  const [em,setEm]=useState('');const [rl,setRl]=useState('member');const [msg,setMsg]=useState(null);const [busy,setBusy]=useState(false);
+  const isAdmin=role==='admin';const admins=members.filter(m=>m.role==='admin').length;
+  const run=async(fn,ok)=>{setBusy(true);setMsg(null);const {error}=await fn();setBusy(false);if(error)setMsg({bad:1,t:error.message});else{setMsg({t:ok});team.reload()}};
+  const add=()=>{const e=em.trim().toLowerCase();if(!EMAIL_RE.test(e))return setMsg({bad:1,t:'Enter a valid email address.'});if(members.some(m=>m.email===e))return setMsg({bad:1,t:'That email already has access.'});
+    run(()=>sb.from('members').insert({email:e,role:rl}),`Added ${e}. They can now sign in with that email.`);setEm('')};
+  return html`<div className="card"><header><h2>Team members</h2><span className="muted small">${members.length} with access · you are ${isAdmin?'an admin':'a member'}</span></header>
+    ${isAdmin?html`<div className="bar" style=${{marginBottom:10}}><input className="in pill-in" type="email" id="team-email" placeholder="colleague@example.com" value=${em} onChange=${e=>setEm(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter')add()}}/>
+      <select className="in" id="team-role" style=${{width:'auto'}} value=${rl} onChange=${e=>setRl(e.target.value)}><option value="member">Member</option><option value="admin">Admin</option></select>
+      <button className="btn pri" disabled=${busy} onClick=${add}><${Ic} n="plus" s=${16}/>Add member</button></div>`:html`<div className="small muted" style=${{marginBottom:8}}>Only admins can add or remove members.</div>`}
+    ${msg?html`<div className=${'small '+(msg.bad?'err':'okt')} style=${{marginBottom:8}}>${msg.t}</div>`:null}
+    ${members.map(m=>{const lastAdmin=m.role==='admin'&&admins<2;return html`<div className="catrow" key=${m.email}><span style=${{flex:1}}>${m.email}${m.email===email?html` <span className="muted small">(you)</span>`:null}</span>
+      ${isAdmin&&!lastAdmin?html`<select className=${'csel '+(m.role==='admin'?'s-progress':'s-pending')} aria-label=${'Role for '+m.email} value=${m.role} onChange=${e=>run(()=>sb.from('members').update({role:e.target.value}).eq('email',m.email),'Role updated.')}><option value="member">Member</option><option value="admin">Admin</option></select>`:html`<span className=${'chip '+(m.role==='admin'?'s-progress':'s-pending')}>${m.role==='admin'?'Admin':'Member'}</span>`}
+      ${isAdmin&&m.email!==email?html`<button className="ib dan" aria-label=${'Remove '+m.email} onClick=${()=>confirm({title:'Remove member?',msg:`${m.email} will lose access to the team task list.`,ok:'Remove',danger:1,fn:()=>run(()=>sb.from('members').delete().eq('email',m.email),'Removed '+m.email)})}><${Ic} n="trash" s=${16}/></button>`:null}
+    </div>`})}
+  </div>`;
+}
 
 function App(){
   const local0=useMemo(()=>readLocal(),[]);
-  const [tasks,setTasks]=useState(()=>Array.isArray(local0?.tasks)?local0.tasks.map(norm).filter(Boolean):[]);
+  const [tasks,setTasks]=useState(()=>!TEAM&&Array.isArray(local0?.tasks)?local0.tasks.map(norm).filter(Boolean):[]);
+  const [team,setTeam]=useState({email:'',role:'',members:[],msg:''});
+  const [localOffer,setLocalOffer]=useState(()=>TEAM&&local0?.src==='local'&&Array.isArray(local0.tasks)&&local0.tasks.length?local0.tasks.map(norm).filter(Boolean):null);
   const [cats,setCatsS]=useState(()=>Array.isArray(local0?.cats)&&local0.cats.length?local0.cats:DEFCATS);
-  const [theme,setThemeS]=useState(()=>['auto','light','dark'].includes(local0?.theme)?local0.theme:'auto');
+  const [theme,setThemeS]=useState(()=>{let v=local0?.theme;if(TEAM){try{v=localStorage.getItem('krysstal-theme')}catch(e){}}return ['auto','light','dark'].includes(v)?v:'auto'});
   const [mode,setMode]=useState('loading');const [saved,setSaved]=useState(local0?.savedAt||null);const [saving,setSaving]=useState(0);const [err,setErr]=useState(null);
   const [view,setView]=useState(()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'dashboard'});
   const tp=ist(Date.now());
@@ -748,7 +800,7 @@ function App(){
   const [quick,setQuick]=useState('');const [now,setNow]=useState(Date.now());
   const S=useRef({mode:'loading',col:null,pend:new Map(),q:new Map(),dirty:new Set(),deleted:new Set(),unsynced:local0?.src==='local',touched:false});
   const tRef=useRef(tasks);tRef.current=tasks;const cRef=useRef({cats,theme});cRef.current={cats,theme};
-  if(local0?.src==='local'&&!S.current.seeded){S.current.seeded=true;(local0.tasks||[]).forEach(t=>t&&t.id&&S.current.dirty.add(t.id));S.current.dirty.add('settings')}
+  if(!TEAM&&local0?.src==='local'&&!S.current.seeded){S.current.seeded=true;(local0.tasks||[]).forEach(t=>t&&t.id&&S.current.dirty.add(t.id));S.current.dirty.add('settings')}
 
   /* theme */
   useEffect(()=>{const r=document.documentElement;if(theme==='auto')delete r.dataset.kt;else r.dataset.kt=theme},[theme]);
@@ -764,17 +816,60 @@ function App(){
   /* ---------- cloud writes ---------- */
   const cloudWrite=(id,data)=>{const s=S.current;s.pend.set(id,data);if(s.q.has(id))return;
     s.q.set(id,(async()=>{while(s.pend.has(id)){const d=s.pend.get(id);s.pend.delete(id);setSaving(x=>x+1);
-      for(let a=0;a<2;a++){try{const ref=s.col.doc(id);if(d===null)await ref.delete();else await ref.set(JSON.parse(JSON.stringify(d)));setSaved(Date.now());setErr(null);break}
+      for(let a=0;a<2;a++){try{if(s.mode==='team')await teamWrite(id,d);else{const ref=s.col.doc(id);if(d===null)await ref.delete();else await ref.set(JSON.parse(JSON.stringify(d)))}setSaved(Date.now());setErr(null);break}
         catch(e){const c=e&&e.code||'error';if(c==='unavailable'&&a===0){await sleep(800+Math.random()*1200);continue}setErr(c);break}}
       setSaving(x=>x-1)}s.q.delete(id)})());};
-  const persist=(id,data)=>{const s=S.current;s.touched=true;if(s.mode==='cloud')cloudWrite(id,data);else{s.unsynced=true;if(data===null){s.deleted.add(id);s.dirty.delete(id)}else{s.dirty.add(id);s.deleted.delete(id)}}};
+  const teamWrite=async(id,d)=>{const s=S.current;const ts=new Date().toISOString();let r;
+    if(id==='settings')r=await s.sb.from('app_settings').upsert({id:'main',data:d,updated_at:ts});
+    else if(d===null)r=await s.sb.from('tasks').delete().eq('id',id);
+    else r=await s.sb.from('tasks').upsert({id,data:JSON.parse(JSON.stringify(d)),updated_at:ts,updated_by:s.email||null});
+    if(r.error)throw {code:r.error.message||'error'}};
+  const persist=(id,data)=>{const s=S.current;s.touched=true;if(s.mode==='team'){cloudWrite(id,data);return}if(TEAM)return;if(s.mode==='cloud')cloudWrite(id,data);else{s.unsynced=true;if(data===null){s.deleted.add(id);s.dirty.delete(id)}else{s.dirty.add(id);s.deleted.delete(id)}}};
 
   /* mirror to localStorage */
-  useEffect(()=>{const s=S.current;const ok=writeLocal({tasks,cats,theme,src:s.mode==='cloud'&&!s.unsynced?'cloud':(s.unsynced?'local':'cloud'),savedAt:s.mode==='cloud'?saved:(s.touched?Date.now():saved)});
+  useEffect(()=>{if(TEAM)return;const s=S.current;const ok=writeLocal({tasks,cats,theme,src:s.mode==='cloud'&&!s.unsynced?'cloud':(s.unsynced?'local':'cloud'),savedAt:s.mode==='cloud'?saved:(s.touched?Date.now():saved)});
     if(s.mode!=='cloud'&&s.touched){if(ok)setSaved(Date.now());else if(s.mode==='local'){setMode('none');s.mode='none'}}},[tasks,cats,theme]);
 
+  /* connect team database (Supabase) */
+  const applySettings=st=>{if(!st)return;if(Array.isArray(st.cats)&&st.cats.length)setCatsS(st.cats.filter(c=>c&&typeof c.id==='string'&&typeof c.name==='string'&&typeof c.color==='string'))};
+  const teamApi=useRef({});
+  useEffect(()=>{if(!TEAM)return;const s=S.current;let dead=false,ch=null,sub=null;
+    const loadMembers=async()=>{const {data,error}=await s.sb.from('members').select('email,role,added_at').order('added_at');if(error||!data)return;
+      const me=data.find(m=>m.email===s.email);setTeam(t=>({...t,members:data,role:me?me.role:''}));if(!me&&s.mode==='team'){s.mode='pending';setMode('pending');setTasks([])}};
+    const loadAll=async()=>{const [t,st]=await Promise.all([s.sb.from('tasks').select('id,data'),s.sb.from('app_settings').select('id,data')]);
+      if(t.error||st.error){setTeam(x=>({...x,msg:(t.error||st.error).message}));s.mode='offline';setMode('offline');return}
+      const ts=t.data.map(r=>norm({...r.data,id:r.id})).filter(Boolean);setTasks(ts);applySettings(st.data.find(r=>r.id==='main')?.data);
+      setSaved(ts.reduce((a,x)=>Math.max(a,x.updatedAt),0)||null);await loadMembers();
+      s.mode='team';setMode('team');
+      if(!ch){ch=s.sb.channel('krysstal-team')
+        .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},p=>{
+          if(p.eventType==='DELETE'){const id=p.old&&p.old.id;if(id&&!s.pend.has(id))setTasks(x=>x.filter(y=>y.id!==id));return}
+          const r=p.new;if(!r||!r.data)return;const tk=norm({...r.data,id:r.id});if(!tk||s.pend.has(tk.id)||s.q.has(tk.id))return;
+          setTasks(x=>{const c=x.find(y=>y.id===tk.id);if(c&&c.updatedAt>tk.updatedAt)return x;return c?x.map(y=>y.id===tk.id?tk:y):[...x,tk]})})
+        .on('postgres_changes',{event:'*',schema:'public',table:'app_settings'},p=>{if(p.new&&p.new.id==='main'&&!s.q.has('settings'))applySettings(p.new.data)})
+        .on('postgres_changes',{event:'*',schema:'public',table:'members'},()=>loadMembers())
+        .subscribe()}};
+    const start=async session=>{if(dead)return;
+      if(!session){s.email='';s.mode='signin';setMode('signin');setTasks([]);return}
+      const email=(session.user.email||'').toLowerCase();if(s.started===email&&s.mode==='team')return;s.started=email;s.email=email;setTeam(t=>({...t,email,msg:''}));
+      const {data:ok,error}=await s.sb.rpc('claim_admin');
+      if(error){setTeam(t=>({...t,msg:'Could not check your access: '+error.message}));s.mode='offline';setMode('offline');return}
+      if(!ok){s.mode='pending';setMode('pending');return}
+      await loadAll()};
+    teamApi.current={retry:()=>{s.started='';s.sb.auth.getSession().then(r=>start(r.data.session))},signOut:async()=>{await s.sb.auth.signOut();s.started='';start(null)},reload:loadMembers};
+    (async()=>{try{await loadScript(SBJS)}catch(e){if(!dead){s.mode='offline';setMode('offline')}return}
+      if(dead)return;
+      s.sb=window.supabase.createClient(SB.url,SB.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      sub=s.sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){s.started='';start(null)}else if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')setTimeout(()=>start(session),0)}).data.subscription;
+      if(/access_token=|error_description=/.test(location.hash))setTimeout(()=>{try{history.replaceState(null,'',location.pathname+'#dashboard')}catch(e){}},1500);
+    })();
+    return()=>{dead=true;if(ch&&s.sb)s.sb.removeChannel(ch);sub&&sub.unsubscribe()}},[]);
+  const uploadLocal=()=>{const loc=localOffer||[];const have=new Map(tRef.current.map(t=>[t.id,t]));let n=0;
+    loc.forEach(t=>{const c=have.get(t.id);if(!c||t.updatedAt>c.updatedAt){upsert(t);n++}});
+    const rec=readLocal();if(rec)writeLocal({...rec,src:'uploaded'});setLocalOffer(null);say(`Uploaded ${n} task${n===1?'':'s'} to the team list`)};
+
   /* connect db */
-  useEffect(()=>{const s=S.current;let unsub=null,dead=false;
+  useEffect(()=>{if(TEAM)return;const s=S.current;let unsub=null,dead=false;
     const timer=setTimeout(()=>{if(s.mode==='loading'){s.mode='waiting';setMode('waiting')}},10000);
     const fallback=()=>{clearTimeout(timer);if(s.mode!=='cloud'){const ok=readLocal()!==undefined;s.mode=ok?'local':'none';setMode(s.mode)}};
     (async()=>{try{
@@ -803,9 +898,9 @@ function App(){
   /* ---------- mutations ---------- */
   const upsert=(t,silent)=>{const n={...t,updatedAt:Date.now()};setTasks(ts=>ts.some(x=>x.id===n.id)?ts.map(x=>x.id===n.id?n:x):[...ts,n]);persist(n.id,n);return n};
   const remove=id=>{setTasks(ts=>ts.filter(x=>x.id!==id));persist(id,null);setSel(s=>{if(!s.has(id))return s;const n=new Set(s);n.delete(id);return n})};
-  const saveSettings=(c,th)=>persist('settings',{cats:c,theme:th,updatedAt:Date.now()});
+  const saveSettings=(c,th)=>persist('settings',TEAM?{cats:c,updatedAt:Date.now()}:{cats:c,theme:th,updatedAt:Date.now()});
   const setCats=c=>{setCatsS(c);saveSettings(c,theme)};
-  const setTheme=th=>{setThemeS(th);saveSettings(cats,th)};
+  const setTheme=th=>{setThemeS(th);if(TEAM){try{localStorage.setItem('krysstal-theme',th)}catch(e){}return}saveSettings(cats,th)};
   const endTimer=(t,ms)=>{const tm=t.timer;if(!tm||tm.state==='ended')return {};const acc=(tm.acc||0)+(tm.state==='running'?ms-tm.seg:0);return {timer:{...tm,state:'ended',acc,endedAt:ms},end:hhmm(ms)}};
   const complete=(t,ms=Date.now())=>({...t,...endTimer(t,ms),status:'completed',completedAt:ms});
   const reopen=t=>({...t,status:t.timer&&t.timer.state!=='ended'?'progress':'pending',completedAt:null});
@@ -860,6 +955,8 @@ function App(){
   const openCount=tasks.filter(t=>t.status!=='completed').length;
   const overdueCount=tasks.filter(t=>eff(t,now)==='overdue').length;
   const store={mode,saved,saving,err};
+  const teamCtx={...team,sb:S.current.sb,retry:()=>teamApi.current.retry&&teamApi.current.retry(),signOut:()=>teamApi.current.signOut&&teamApi.current.signOut(),reload:()=>teamApi.current.reload&&teamApi.current.reload()};
+  if(TEAM&&mode!=='team')return html`<${AuthScreen} key=${mode} mode=${mode==='loading'||mode==='offline'||mode==='pending'?mode:(S.current.sb?'signin':'loading')} team=${teamCtx}/>`;
   const qaTarget=view==='calendar'&&isKey(pick)?fmtDs(pick):view==='planner'?fmtDs(pday):'today';
 
   let body;
@@ -869,7 +966,7 @@ function App(){
   else if(view==='planner')body=html`<${Planner} ctx=${ctx} day=${pday} setDay=${setPday}/>`;
   else if(view==='reports')body=html`<${Reports} ctx=${ctx} cur=${cur} setCur=${setCur}/>`;
   else if(view==='categories')body=html`<${Categories} ctx=${ctx} setCats=${setCats}/>`;
-  else if(view==='backup')body=html`<${Backup} ctx=${ctx} store=${store} theme=${theme} setTheme=${setTheme}/>`;
+  else if(view==='backup')body=html`<${Backup} ctx=${ctx} store=${store} theme=${theme} setTheme=${setTheme} team=${TEAM?teamCtx:null} confirm=${setConfirm}/>`;
   else body=html`<${Dashboard} ctx=${ctx} cur=${cur} setCur=${setCur}/>`;
 
   const isDark=theme==='dark'||(theme==='auto'&&(hostTheme==='dark'||(!hostTheme&&matchMedia('(prefers-color-scheme: dark)').matches)));
@@ -877,7 +974,7 @@ function App(){
     <aside className="side">
       <div className="brand"><b>KRYSSTAL</b><span>Work Tracker</span></div>
       <nav className="nav" aria-label="Views">${VIEWS.map(([v,l,i])=>html`<a key=${v} href=${'#'+v} className=${view===v?'on':''} aria-current=${view===v?'page':undefined} title=${l} onClick=${e=>{e.preventDefault();go(v)}}><${Ic} n=${i}/><span className="lb">${l}</span>${v==='list'&&openCount?html`<span className="ct">${openCount}</span>`:null}${v==='dashboard'&&overdueCount?html`<span className="ct" style=${{background:'var(--bad)',color:'#fff'}}>${overdueCount}</span>`:null}</a>`)}</nav>
-      <div className="foot"><button onClick=${()=>setTheme(isDark?'light':'dark')} aria-label="Toggle dark mode"><${Ic} n=${isDark?'sun':'moon'} s=${16}/><span>${isDark?'Light mode':'Dark mode'}</span></button><div className="st">Times shown in IST</div></div>
+      <div className="foot"><button onClick=${()=>setTheme(isDark?'light':'dark')} aria-label="Toggle dark mode"><${Ic} n=${isDark?'sun':'moon'} s=${16}/><span>${isDark?'Light mode':'Dark mode'}</span></button>${TEAM&&team.email?html`<button onClick=${teamCtx.signOut} title=${'Signed in as '+team.email}><${Ic} n="x" s=${16}/><span>Sign out</span></button><div className="st" style=${{overflowWrap:'anywhere'}}>${team.email}</div>`:null}<div className="st">Times shown in IST</div></div>
     </aside>
     <main>
       <div className="bar">
@@ -887,6 +984,7 @@ function App(){
         <${StoreBadge} s=${store}/>
       </div>
       ${mode==='local'||mode==='none'||mode==='waiting'?html`<div className="warnbox"><b>${mode==='none'?'Your changes are not being saved.':'Saved in this browser only.'}</b> ${mode==='none'?'Storage is unavailable here. Use Backup & data → Export JSON before closing.':(STANDALONE?'Tasks are kept in this browser on this device and won\'t appear on other devices. Clearing browser data erases them. ':'Account storage is unavailable in this view, so data lives only in this browser and may be lost if browser data is cleared. ')}${mode!=='none'?html`<a href="#backup" onClick=${e=>{e.preventDefault();go('backup')}}>Export a JSON backup</a>`:null}</div>`:null}
+      ${TEAM&&localOffer&&localOffer.length?html`<div className="warnbox" style=${{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><span style=${{flex:1}}><b>${localOffer.length} task${localOffer.length===1?' was':'s were'} saved earlier in this browser only.</b> Upload ${localOffer.length===1?'it':'them'} so the whole team can see ${localOffer.length===1?'it':'them'}.</span><button className="btn sm pri" onClick=${uploadLocal}>Upload to team list</button><button className="btn sm" onClick=${()=>setLocalOffer(null)}>Not now</button></div>`:null}
       ${body}
     </main>
     ${modal?html`<${TaskModal} key=${modal.t.id||'new'} init=${modal.t} isNew=${modal.isNew} tab=${modal.tab} cats=${cats} now=${now} onSave=${saveTask} onClose=${()=>setModal(null)}/>`:null}
