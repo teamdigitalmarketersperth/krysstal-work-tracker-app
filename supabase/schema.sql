@@ -1,6 +1,7 @@
 -- Krysstal Work Tracker: team database for Supabase.
 -- Run this once in Supabase: SQL Editor -> New query -> paste -> Run.
 -- It is safe to run again.
+-- The app opens without sign-in; the members table and its functions are kept but unused.
 
 -- Who may use the tracker. The first person to sign in becomes the admin.
 create table if not exists public.members (
@@ -68,16 +69,20 @@ create policy "admins add members"    on public.members for insert to authentica
 create policy "admins edit members"   on public.members for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "admins remove members" on public.members for delete to authenticated using (public.is_admin());
 
+-- Open link, no sign-in: anyone with the site (or the public key) can read, edit and delete tasks and settings.
 drop policy if exists "team uses tasks" on public.tasks;
-create policy "team uses tasks" on public.tasks for all to authenticated
-  using (public.is_member()) with check (public.is_member());
+drop policy if exists "anyone uses tasks" on public.tasks;
+create policy "anyone uses tasks" on public.tasks for all to anon, authenticated
+  using (true) with check (true);
 
 drop policy if exists "team uses settings" on public.app_settings;
-create policy "team uses settings" on public.app_settings for all to authenticated
-  using (public.is_member()) with check (public.is_member());
+drop policy if exists "anyone uses settings" on public.app_settings;
+create policy "anyone uses settings" on public.app_settings for all to anon, authenticated
+  using (true) with check (true);
 
-grant select, insert, update, delete on public.members, public.tasks, public.app_settings to authenticated;
-revoke all on public.members, public.tasks, public.app_settings from anon;
+grant select, insert, update, delete on public.tasks, public.app_settings to anon, authenticated;
+grant select, insert, update, delete on public.members to authenticated;
+revoke all on public.members from anon;
 
 -- Live updates between devices.
 do $$
