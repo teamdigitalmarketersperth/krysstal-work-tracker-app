@@ -740,7 +740,7 @@ const VIEWS=[['dashboard','Dashboard','home'],['list','List view','list'],['cale
 const hostTheme=document.documentElement.dataset.theme;
 const STANDALONE=!window.claude;
 /* Team sync (Supabase). The publishable/anon key is public by design; table access is enforced by row-level security. */
-const SB={url:'https://huploksydporglzsybon.supabase.co',key:''};
+const SB={url:'https://huploksydporglzsybon.supabase.co',key:'sb_publishable_-VcDtlnuiqPxfdcH1MgLIw_2WPZzxMK'};
 const TEAM=STANDALONE&&!!SB.key;
 const SBJS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const loadScript=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
